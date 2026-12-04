@@ -35,7 +35,8 @@ class QuadraDemo extends Command
         }
         Artisan::call('migrate:fresh', ['--force' => true]);
         Settings::forget();
-        $d = json_decode(file_get_contents($file), true);
+        // تاریخ‌ها نسبت به امروز تازه می‌شوند (داده در یک روز ثابت ضبط شده)
+        $d = \App\Support\DemoShift::apply(json_decode(file_get_contents($file), true));
         DB::transaction(function () use ($d) {
             QuadraInstall::base();
             DB::table('admins')->insert(['id' => 'a-demo', 'name' => 'مدیر نمایشی', 'username' => 'admin', 'password' => Hash::make('quadra'), 'role' => 'owner', 'active' => true, 'created_at' => now(), 'updated_at' => now()]);
@@ -48,9 +49,23 @@ class QuadraDemo extends Command
             // رمز مربی‌های نمایشی: ۶ رقمی
             DB::table('coaches')->whereNotNull('username')->update(['password' => Hash::make('123456')]);
             Settings::put('welcome', ['wallet' => 500000, 'xp' => 20]);
+            // روی سرور اصلی: رمزهای پایلوت به‌جای رمزهای پیش‌فرض نمایشی (که در کد عمومی‌اند)؛
+            // روی کامپیوتر برنامه‌نویس و در تست‌ها همان admin/quadra و 123456 می‌ماند
+            $pilot = app()->isProduction() ? config('quadra.pilot', []) : [];
+            if (! empty($pilot['admin'])) {
+                DB::table('admins')->where('id', 'a-demo')->update(['password' => $pilot['admin']]);
+            }
+            if (! empty($pilot['coach'])) {
+                DB::table('coaches')->whereNotNull('username')->update(['password' => $pilot['coach'], 'login_on' => true]);
+            }
+            if (! empty($pilot['player'])) {
+                DB::table('members')->whereNotNull('password')->update(['password' => $pilot['player']]);
+            }
         });
         Sync::touch(...Sync::NAMES);
-        $this->info('داده‌ی نمایشی وارد شد. مدیر: admin / quadra — بازیکن: aryan / 123456 — مربی: faraz / 123456');
+        $this->info(app()->isProduction()
+            ? 'داده‌ی نمایشی وارد شد (رمزهای پایلوت روی admin، faraz/soheil و aryan).'
+            : 'داده‌ی نمایشی وارد شد. مدیر: admin / quadra — بازیکن: aryan / 123456 — مربی: faraz / 123456');
 
         return self::SUCCESS;
     }

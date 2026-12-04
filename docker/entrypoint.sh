@@ -20,7 +20,7 @@ done
 
 php artisan config:clear   # تنظیمات تازه‌ی Environment حتی بعد از ری‌استارت ساده هم اعمال شود
 php artisan migrate --force
-php artisan quadra:install   # اجرای دوباره امن است
+php artisan quadra:install --demo-if-empty   # اجرای دوباره امن است؛ در حالت نمایشی باشگاه خالی با داده‌ی نمونه پر می‌شود
 php artisan config:cache
 php artisan route:cache
 php artisan view:cache

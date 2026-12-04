@@ -59,7 +59,8 @@ class AuthController extends Controller
         $code = Otp::send($phone, $r->ip());
         $out = ['ok' => true, 'exists' => DB::table('members')->where('phone', $phone)->exists()];
         // فقط در محیط تست (پیامک log و APP_DEBUG روشن) کد برای پر شدن خودکار برمی‌گردد
-        if (SmsSender::driver() === 'log' && config('app.debug')) {
+        // و در حالت نمایشی (پایلوت) تا بدون پنل پیامک هم بشود عضو شد
+        if (SmsSender::driver() === 'log' && (config('app.debug') || config('quadra.demo'))) {
             $out['debug_code'] = $code;
         }
 
@@ -163,6 +164,46 @@ class AuthController extends Controller
         RateLimiter::clear('pass-u:'.$u);
 
         return self::tokenFor($m, 'player');
+    }
+
+    /**
+     * یک ورود برای همه: نام کاربری و رمز به‌ترتیب با مدیر، مربی و بازیکن سنجیده می‌شود
+     * و هر کدام درست بود با همان نقش وارد می‌شود (صفحه‌ی اول دکمه‌ی جدا برای کارکنان ندارد).
+     */
+    public function login(Request $r)
+    {
+        $u = strtolower(trim(\App\Support\In::str($r->input('username'))));
+        $p = \App\Support\In::str($r->input('password'));
+        self::throttle('login:'.$r->ip(), 20, 300);
+        self::throttle('login-u:'.$u, 8, 900);
+        if ($u === '' || $p === '') {
+            return ['error' => 'bad'];
+        }
+        $a = Admin::whereRaw('LOWER(username) = ?', [$u])->first();
+        if ($a && $a->active && Hash::check($p, $a->password)) {
+            RateLimiter::clear('login-u:'.$u);
+            Audit::$actor = 'admin:'.$a->id;
+            Audit::log('login.admin', $a->id);
+
+            return self::tokenFor($a, 'admin') + ['role' => 'admin', 'name' => $a->name];
+        }
+        $c = Coach::whereRaw('LOWER(username) = ?', [$u])->first();
+        if ($c && $c->password && Hash::check($p, $c->password)) {
+            if (! $c->login_on) {
+                return ['error' => 'off'];
+            }
+            RateLimiter::clear('login-u:'.$u);
+
+            return self::tokenFor($c, 'coach') + ['role' => 'coach', 'name' => $c->name];
+        }
+        $m = Member::whereRaw('LOWER(username) = ?', [$u])->first();
+        if ($m && $m->password && Hash::check($p, $m->password)) {
+            RateLimiter::clear('login-u:'.$u);
+
+            return self::tokenFor($m, 'player') + ['role' => 'player'];
+        }
+
+        return ['error' => 'bad'];
     }
 
     public function staff(Request $r)

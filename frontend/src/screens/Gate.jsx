@@ -6,14 +6,14 @@ import { celebrate, chime, haptic } from '../fx'
 import { useStore } from '../store'
 import { errText } from '../api'
 import { Button, Icon, LevelPill, Ring } from '../components/ui'
-import { Emblem, Loading, QuadraMark } from '../components/Logo'
+import { Emblem, QuadraMark } from '../components/Logo'
 
 const toLatin = (s) => s.replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
 const fa0 = (s) => s.replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d])
 
 
 export default function Gate() {
-  const { requestOtp, verifyOtp, register, loginWithPass, loginTaken, toast } = useStore()
+  const { requestOtp, verifyOtp, register, login, loginTaken, toast } = useStore()
   const [step, setStep] = useState('welcome') // welcome → phone → otp → name → level → done | admin
   const [mode, setMode] = useState('signup')
   const [dir, setDir] = useState(1)
@@ -23,7 +23,7 @@ export default function Gate() {
   const set = (p) => setForm((f) => ({ ...f, ...p }))
   const order = ['welcome', 'userlogin', 'phone', 'otp', 'name', 'about', 'level', 'side', 'cred', 'done']
   const go = (s) => { setDir(order.indexOf(s) >= order.indexOf(step) ? 1 : -1); setStep(s) }
-  const back = () => go(step === 'admin' || step === 'coach' ? 'welcome' : step === 'userlogin' ? 'phone' : step === 'phone' ? 'welcome' : step === 'name' ? 'phone' : order[order.indexOf(step) - 1])
+  const back = () => go(step === 'userlogin' ? 'welcome' : step === 'phone' ? 'welcome' : step === 'name' ? 'phone' : order[order.indexOf(step) - 1])
   const fail = (r) => { haptic([30, 30, 30]); chime('alarm'); toast({ icon: '⛔', title: errText(r) }) }
   // ارسال کد پیامکی
   const sendCode = async () => {
@@ -60,15 +60,13 @@ export default function Gate() {
 
   return (
     <div className="auth">
-      <HeroSlides dim={step !== 'welcome'} admin={step === 'admin' || step === 'coach'} />
+      <HeroSlides dim={step !== 'welcome'} />
       <AnimatePresence mode="popLayout" custom={dir} initial={false}>
         <motion.div key={step} className={`auth-pane ${step === 'welcome' ? 'welcome' : ''}`} custom={dir}
           variants={{ in: (d) => ({ x: d * -60, opacity: 0 }), on: { x: 0, opacity: 1 }, out: (d) => ({ x: d * 60, opacity: 0 }) }}
           initial="in" animate="on" exit="out" transition={{ type: 'spring', stiffness: 300, damping: 32 }}>
-          {step === 'welcome' && <Welcome onStart={() => { setMode('signup'); go('phone') }} onLogin={() => { setMode('login'); go('phone') }} onAdmin={() => go('admin')} onCoach={() => go('coach')} />}
-          {step === 'admin' && <AdminLogin onBack={back} />}
-          {step === 'coach' && <AdminLogin coach onBack={back} />}
-          {!['welcome', 'done', 'admin', 'coach'].includes(step) && (
+          {step === 'welcome' && <Welcome onStart={() => { setMode('signup'); go('phone') }} onLogin={() => { setMode('login'); go('userlogin') }} />}
+          {!['welcome', 'done'].includes(step) && (
             <div className="auth-flow">
               <div className="auth-brand">
                 <QuadraMark size={34} tone="light" />
@@ -83,7 +81,7 @@ export default function Gate() {
                 <button className="ah-back" onClick={back} aria-label="بازگشت"><Icon name="back" size={20} /></button>
               </div>
               {step === 'phone' && <PhoneStep value={form.phone} onChange={(phone) => set({ phone })} onNext={async () => { if (await sendCode()) go('otp') }} mode={mode} onPass={() => go('userlogin')} />}
-              {step === 'userlogin' && <UserLogin onLogin={loginWithPass} onPhone={() => go('phone')} />}
+              {step === 'userlogin' && <UserLogin onLogin={login} onPhone={() => { setMode('login'); go('phone') }} />}
               {step === 'otp' && <OtpStep phone={form.phone} debug={otp?.debug} sentAt={otp?.at} onResend={sendCode} onNext={afterOtp} />}
               {step === 'name' && <NameStep form={form} set={set} onNext={() => go('about')} />}
               {step === 'about' && <AboutStep form={form} set={set} onNext={() => go('level')} />}
@@ -102,7 +100,7 @@ export default function Gate() {
 
 // ذرات گرد و غبار در نور — موقعیت‌ها ثابت تا با هر رندر عوض نشوند
 // پس‌زمینه‌ی ویدیویی: نمای هوایی زمین پدل (Pexels، Gianluca Guidi)
-function HeroSlides({ dim, admin }) {
+function HeroSlides({ dim }) {
   const ref = useRef(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -117,12 +115,12 @@ function HeroSlides({ dim, admin }) {
       <img className="bg-poster" src="./img/welcome-video.jpg" alt="" draggable={false} />
       <video ref={ref} className={`bg-video ${ready ? 'on' : ''}`} src="./img/welcome-video.mp4" poster="./img/welcome-video.jpg"
         autoPlay muted loop playsInline preload="auto" onCanPlay={() => setReady(true)} aria-hidden="true" />
-      <div className={`auth-bg-shade ${dim ? 'dim' : ''} ${admin ? 'admin' : ''}`} />
+      <div className={`auth-bg-shade ${dim ? 'dim' : ''}`} />
     </div>
   )
 }
 
-function Welcome({ onStart, onLogin, onAdmin, onCoach }) {
+function Welcome({ onStart, onLogin }) {
   const words = ['فراتر از', 'یک بازی']
   return (
     <div className="welcome-in">
@@ -144,67 +142,13 @@ function Welcome({ onStart, onLogin, onAdmin, onCoach }) {
       <motion.div className="welcome-cta" initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }}>
         <Button full variant="q" onClick={onStart}>شروع کنیم</Button>
         <Button full variant="glass" onClick={onLogin}>قبلاً عضو شده‌ام</Button>
-        <div className="staff-links">
-          <button className="admin-link" onClick={onAdmin}><Icon name="shield" size={16} /> ورود مدیر باشگاه</button>
-          <i />
-          <button className="admin-link" onClick={onCoach}><Icon name="coach" size={16} /> ورود مربی‌ها</button>
-        </div>
-      </motion.div>
-    </div>
-  )
-}
-
-// ورود مدیر یا مربی؛ نام کاربری و رمز هر مربی را مدیر در پرونده‌ی مربی می‌دهد و دسترسی را فعال می‌کند
-function AdminLogin({ onBack, coach }) {
-  const { staffLogin, toast, config } = useStore()
-  const [why, setWhy] = useState('')
-  const [u, setU] = useState('')
-  const [p, setP] = useState('')
-  const [err, setErr] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const submit = async () => {
-    if (busy) return
-    const fail = (msg) => { setErr(true); setWhy(msg); haptic([30, 30, 30]) }
-    setBusy(true)
-    const r = await staffLogin(coach ? 'coach' : 'admin', u, p)
-    if (r.error) {
-      setBusy(false)
-      return fail(r.error === 'bad' ? 'نام کاربری یا رمز درست نیست' : r.error === 'off' ? 'دسترسی شما هنوز توسط مدیر فعال نشده است' : errText(r))
-    }
-    chime('success')
-    const first = (r.name || '').split(' ')[0]
-    toast(coach ? { icon: '🎾', title: `خوش آمدید${first ? '، ' + first : ''}`, body: 'پنل مربی کوادرا' } : { icon: '🛡', title: 'خوش آمدید، مدیر', body: 'پنل مدیریت کوادرا' })
-  }
-  return (
-    <div className="admin-gate">
-      <motion.div className="admin-card" animate={err ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.4 }} onAnimationComplete={() => setErr(false)}>
-        <button className="icon-btn ghost" onClick={onBack} aria-label="بازگشت"><Icon name="back" /></button>
-        <div className="admin-card-head">
-          <QuadraMark size={44} tone="light" />
-          <div><b>{coach ? 'پنل مربی' : 'پنل مدیریت'}</b><small>{coach ? 'نام کاربری و رمز را از مدیر باشگاه بگیرید' : 'فقط برای کارکنان کوادرا'}</small></div>
-        </div>
-        <label className="field dark"><Icon name="user" /><input dir="ltr" placeholder="نام کاربری" value={u} onChange={(e) => { setU(e.target.value); setWhy('') }} autoFocus /></label>
-        <label className="field dark"><Icon name="lock" /><input dir="ltr" type="password" placeholder="رمز عبور" value={p} onChange={(e) => { setP(e.target.value); setWhy('') }} onKeyDown={(e) => e.key === 'Enter' && submit()} /></label>
-        {why && <p className="login-why">{why}</p>}
-        <Button full variant="q" onClick={submit} disabled={!u || !p || busy}>{busy ? 'در حال ورود…' : 'ورود به پنل'}</Button>
-        <Loading show={busy} text={coach ? 'ورود به پنل مربی…' : 'ورود به پنل مدیریت…'} />
-        {config.demo && <p className="demo-hint">{coach ? <>نسخه‌ی نمایشی — نام کاربری <code>faraz</code>، رمز <code>123456</code></> : <>نسخه‌ی نمایشی — نام کاربری <code>admin</code>، رمز <code>quadra</code></>}</p>}
       </motion.div>
     </div>
   )
 }
 
 function PhoneStep({ value, onChange, onNext: send, mode, onPass }) {
-  const { config, loginWithPass, toast } = useStore()
   const [busy, setBusy] = useState(false)
-  // فقط نسخه‌ی نمایشی: ورود یک‌ضربه‌ای با اکانت بازیکن نمایشی، بدون پیامک
-  const quick = async () => {
-    if (busy) return
-    setBusy(true)
-    const r = await loginWithPass('aryan', '123456')
-    setBusy(false)
-    if (r?.error) toast({ icon: '⛔', title: errText(r) })
-  }
   const onNext = async () => { if (busy) return; setBusy(true); await send(); setBusy(false) }
   const valid = /^09\d{9}$/.test(value) && !busy
   const pretty = value.replace(/^(\d{4})(\d{0,3})(\d{0,4}).*/, (_, a, b, c) => [a, b, c].filter(Boolean).join(' '))
@@ -220,41 +164,40 @@ function PhoneStep({ value, onChange, onNext: send, mode, onPass }) {
         <AnimatePresence>{valid && <motion.span className="field-ok" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}><Icon name="check" size={16} stroke={3} /></motion.span>}</AnimatePresence>
       </label>
       <Button full variant="q" disabled={!valid} onClick={onNext}>{busy ? 'در حال ارسال…' : 'ارسال کد'}</Button>
-      {config.demo && <button className="link center" onClick={() => onChange('09120000000')}>شماره‌ی نمایشی</button>}
-      {mode === 'login' && config.demo && <Button full variant="dark" icon="bolt" disabled={busy} onClick={quick}>ورود سریع نمایشی</Button>}
-      {mode === 'login' && <button className="link center pass-link" onClick={onPass}><Icon name="lock" size={15} /> پیامک نمی‌رسد؟ ورود با نام کاربری و رمز</button>}
+      {mode === 'login' && <button className="link center pass-link" onClick={onPass}><Icon name="lock" size={15} /> ورود با نام کاربری و رمز</button>}
     </div>
   )
 }
 
 // ورود بدون پیامک؛ نام کاربری و رمز در ثبت‌نام یا از «پروفایل» ساخته می‌شود
 function UserLogin({ onLogin, onPhone }) {
-  const { config } = useStore()
+  const { toast } = useStore()
   const [u, setU] = useState('')
   const [p, setP] = useState('')
   const [err, setErr] = useState(false)
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [why, setWhy] = useState('')
-  const ok = u.trim().length >= 3 && p.length >= 6 && !busy
+  const ok = u.trim().length >= 3 && p.length >= 4 && !busy
   const go = async () => {
     if (!ok) return
     setBusy(true)
     const r = await onLogin(u, p)
     setBusy(false)
-    if (r?.error) { setErr(true); setWhy(r.error === 'bad' ? 'نام کاربری یا رمز درست نیست.' : errText(r)); haptic([30, 30, 30]); chime('alarm') }
+    if (r?.error) { setErr(true); setWhy(r.error === 'bad' ? 'نام کاربری یا رمز درست نیست.' : r.error === 'off' ? 'دسترسی شما هنوز توسط مدیر فعال نشده است.' : errText(r)); haptic([30, 30, 30]); chime('alarm'); return }
+    const first = (r?.name || '').split(' ')[0]
+    if (r?.role === 'admin') { chime('success'); toast({ icon: '🛡', title: 'خوش آمدید، مدیر', body: 'پنل مدیریت کوادرا' }) } else if (r?.role === 'coach') { chime('success'); toast({ icon: '🎾', title: `خوش آمدید${first ? '، ' + first : ''}`, body: 'پنل مربی کوادرا' }) }
   }
   return (
     <div className="step-body">
-      <h2>ورود با نام کاربری</h2>
-      <p className="muted">برای وقتی که پیامک نمی‌رسد یا شماره در دسترس نیست.</p>
+      <h2>ورود به کوادرا</h2>
+      <p className="muted">با نام کاربری و رمز خود وارد شوید.</p>
       <label className={`field ${err ? 'bad' : ''}`}><Icon name="user" /><input dir="ltr" autoFocus autoCapitalize="none" autoComplete="username" placeholder="username" value={u} onChange={(e) => { setU(e.target.value.replace(/\s/g, '').toLowerCase()); setErr(false) }} /></label>
       <label className={`field ${err ? 'bad' : ''}`}><Icon name="lock" /><input dir="ltr" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="رمز" value={p} onChange={(e) => { setP(e.target.value); setErr(false) }} onKeyDown={(e) => e.key === 'Enter' && go()} />
         <button type="button" className="pw-eye" onClick={() => setShow(!show)} aria-label="نمایش رمز"><Icon name="eye" size={17} /></button></label>
       {err && <p className="login-why">{why || 'نام کاربری یا رمز درست نیست.'}</p>}
       <Button full variant="q" disabled={!ok} onClick={go}>{busy ? 'در حال ورود…' : 'ورود'}</Button>
       <button className="link center" onClick={onPhone}>ورود با شماره موبایل</button>
-      {config.demo && <p className="demo-hint">نسخه‌ی نمایشی: <code>aryan</code> / <code>123456</code></p>}
     </div>
   )
 }

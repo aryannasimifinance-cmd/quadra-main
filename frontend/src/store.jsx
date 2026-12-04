@@ -178,6 +178,11 @@ export function StoreProvider({ children }) {
         const r = await net.post('/auth/password', { username: String(u).trim().toLowerCase(), password: pass })
         return r.token ? startSession(r.token) : r
       },
+      // یک ورود برای همه (بازیکن، مربی، مدیر)؛ سرور نقش را از نام کاربری و رمز تشخیص می‌دهد
+      async login(u, pass) {
+        const r = await net.post('/auth/login', { username: String(u).trim().toLowerCase(), password: pass })
+        return r.token ? { ...(await startSession(r.token)), role: r.role, name: r.name } : r
+      },
       async staffLogin(role, u, pass) {
         const r = await net.post('/auth/staff', { role, username: String(u).trim().toLowerCase(), password: pass })
         return r.token ? { ...(await startSession(r.token)), name: r.name } : r

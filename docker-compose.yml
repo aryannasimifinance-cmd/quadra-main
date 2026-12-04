@@ -13,11 +13,14 @@ services:
         required: false
     environment:
       DB_CONNECTION: mariadb
-      DB_HOST: db
+      DB_HOST: quadra-db   # نام یکتا (روی سرور پروژه‌های دیگر هم «db» دارند)
       DB_PORT: 3306
+      # پایلوت: حالت نمایشی روشن (داده‌ی نمونه، پرداخت آزمایشی، کد ورود روی صفحه).
+      # برای راه‌اندازی واقعی: در Environment داکپلوی QUADRA_PILOT=false
+      QUADRA_DEMO: ${QUADRA_PILOT:-true}
       LOG_STACK: daily,stderr   # خطاها و کدهای پیامکِ تست در تب Logs داکپلوی هم دیده شوند
     depends_on:
-      db:
+      quadra-db:
         condition: service_healthy
     volumes:
       - uploads:/var/www/html/public/uploads
@@ -25,7 +28,7 @@ services:
     expose:
       - "80"
 
-  db:
+  quadra-db:
     image: mariadb:11
     restart: unless-stopped
     environment:

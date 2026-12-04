@@ -15,6 +15,7 @@ Route::prefix('auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('password', [AuthController::class, 'password']);
     Route::post('staff', [AuthController::class, 'staff']);
+    Route::post('login', [AuthController::class, 'login']);
     Route::get('username', [AuthController::class, 'usernameFree']);
     Route::post('logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 });

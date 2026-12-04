@@ -16,12 +16,18 @@ use Illuminate\Support\Str;
  */
 class QuadraInstall extends Command
 {
-    protected $signature = 'quadra:install {--admin= : نام کاربری مدیر} {--password= : رمز مدیر} {--no-catalog : کاتالوگ اولیه وارد نشود}';
+    protected $signature = 'quadra:install {--admin= : نام کاربری مدیر} {--password= : رمز مدیر} {--no-catalog : کاتالوگ اولیه وارد نشود} {--demo-if-empty : در حالت نمایشی، اگر باشگاه خالی است داده‌ی نمایشی وارد شود}';
 
     protected $description = 'نصب پایه‌ی کوادرا (زمین‌ها، مدیر، کاتالوگ اولیه)';
 
     public function handle(): int
     {
+        // پایلوت: در حالت نمایشی، اگر باشگاه هنوز خالی است، داده‌ی نمایشی کامل وارد می‌شود
+        if ($this->option('demo-if-empty') && config('quadra.demo') && ! DB::table('members')->exists() && is_file(database_path('seed/demo.json'))) {
+            $this->call('quadra:demo', ['--force' => true]);
+
+            return self::SUCCESS;
+        }
         self::base();
         if (! DB::table('admins')->exists()) {
             $user = strtolower($this->option('admin') ?: env('ADMIN_USERNAME', 'admin'));

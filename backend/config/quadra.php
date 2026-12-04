@@ -5,6 +5,14 @@ return [
     // حالت نمایشی: راهنمای رمزهای نمونه و دکمه‌ی «بازنشانی داده‌ها» در پنل مدیر
     'demo' => (bool) env('QUADRA_DEMO', false),
 
+    // رمزهای پایلوت برای داده‌ی نمایشی (ریپو عمومی است، پس فقط هش bcrypt این‌جاست، نه خود رمز).
+    // quadra:demo و دکمه‌ی «بازنشانی داده‌ها» این‌ها را روی مدیر، مربی‌ها و اعضای نمایشی می‌گذارند.
+    'pilot' => [
+        'admin' => '$2y$12$G7vZ2rb0kguEKkm2Ls0QmeavYwOE4Sz8L8g7uWdYMy1Sc7wtS7uBG',
+        'coach' => '$2y$12$fF6OqDqhwuUkqPwTuoVwHeuu7NiMioo3wNq.hmE5I/ToJLdEyhBsm',
+        'player' => '$2y$12$YXCxLthZc7dY7VWDx8IRI.lUSlh953kbxH2NW/UXUxMW7AOWzos.q',
+    ],
+
     // آدرس اپ (برای برگشت از درگاه بانک)؛ معمولاً همان APP_URL
     'frontend_url' => env('FRONTEND_URL', env('APP_URL', 'http://localhost')),
 
