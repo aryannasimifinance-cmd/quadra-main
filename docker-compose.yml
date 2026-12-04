@@ -15,6 +15,7 @@ services:
       DB_CONNECTION: mariadb
       DB_HOST: db
       DB_PORT: 3306
+      LOG_STACK: daily,stderr   # خطاها و کدهای پیامکِ تست در تب Logs داکپلوی هم دیده شوند
     depends_on:
       db:
         condition: service_healthy

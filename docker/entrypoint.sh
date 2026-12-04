@@ -18,6 +18,7 @@ until php -r 'try{new PDO("mysql:host=".getenv("DB_HOST").";port=".getenv("DB_PO
   sleep 2
 done
 
+php artisan config:clear   # تنظیمات تازه‌ی Environment حتی بعد از ری‌استارت ساده هم اعمال شود
 php artisan migrate --force
 php artisan quadra:install   # اجرای دوباره امن است
 php artisan config:cache
