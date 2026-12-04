@@ -16,7 +16,7 @@ class PaymentController extends Controller
         $p = PaymentService::complete($id, $r->query());
         $base = rtrim((string) config('quadra.frontend_url'), '/');
 
-        return redirect()->away($base.'/?pay='.urlencode($p->id));
+        return redirect()->away($base.'/app?pay='.urlencode($p->id));
     }
 
     public function status(Request $r, string $id)

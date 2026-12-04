@@ -3,7 +3,7 @@
   "short_name": "QUADRA",
   "lang": "fa",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "/app",
   "display": "standalone",
   "background_color": "#0B0B0C",
   "theme_color": "#0B0B0C",
