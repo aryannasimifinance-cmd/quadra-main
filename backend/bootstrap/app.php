@@ -17,6 +17,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // پشت پراکسی داکپلوی (Traefik) — تا https و IP واقعی کاربر درست تشخیص داده شود
         $middleware->trustProxies(at: '*');
+        // درخواست API بدون ورود همیشه 401 (صفحه‌ی login جدا نداریم که به آن هدایت شود)
+        $middleware->redirectGuestsTo(fn (Request $r) => $r->is('api/*') ? null : '/app');
         $middleware->alias(['role' => Role::class]);
         $middleware->appendToGroup('api', \App\Http\Middleware\Compress::class);
     })
