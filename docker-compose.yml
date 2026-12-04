@@ -1,0 +1,47 @@
+# QUADRA روی داکپلوی (نوع Compose)
+# مقادیر از تب Environment داکپلوی می‌آیند (همان محتوای backend/.env.production).
+# دامنه: در تب Domains → سرویس «app»، پورت 80.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - uploads:/var/www/html/public/uploads
+      - storage:/var/www/html/storage
+    expose:
+      - "80"
+
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-quadra}
+      MARIADB_USER: ${DB_USERNAME:-quadra}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD را در Environment بگذارید}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-${DB_PASSWORD}}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    volumes:
+      - dbdata:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  dbdata:
+  uploads:
+  storage:

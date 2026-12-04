@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // پشت پراکسی داکپلوی (Traefik) — تا https و IP واقعی کاربر درست تشخیص داده شود
+        $middleware->trustProxies(at: '*');
         $middleware->alias(['role' => Role::class]);
         $middleware->appendToGroup('api', \App\Http\Middleware\Compress::class);
     })
