@@ -8,9 +8,9 @@ return [
     // رمزهای پایلوت برای داده‌ی نمایشی (ریپو عمومی است، پس فقط هش bcrypt این‌جاست، نه خود رمز).
     // quadra:demo و دکمه‌ی «بازنشانی داده‌ها» این‌ها را روی مدیر، مربی‌ها و اعضای نمایشی می‌گذارند.
     'pilot' => [
-        'admin' => '$2y$12$G7vZ2rb0kguEKkm2Ls0QmeavYwOE4Sz8L8g7uWdYMy1Sc7wtS7uBG',
-        'coach' => '$2y$12$fF6OqDqhwuUkqPwTuoVwHeuu7NiMioo3wNq.hmE5I/ToJLdEyhBsm',
-        'player' => '$2y$12$YXCxLthZc7dY7VWDx8IRI.lUSlh953kbxH2NW/UXUxMW7AOWzos.q',
+        'admin' => '$2y$12$7IykFxJtgG5Lma2bnexT7uu4ju4JGhMW6Oe6ltfwr.jrwqn66Z1ei',
+        'coach' => '$2y$12$VB47Ycel5RmYYvlluuNcEulrXJQjvrlnmuy6SsAJGmWcTuOnWaNMC',
+        'player' => '$2y$12$DH69lITuW9tm/scFCfcZPOOCwCqGd3Il088NiFaXqMJDCDAri.AQK',
     ],
 
     // آدرس اپ (برای برگشت از درگاه بانک)؛ معمولاً همان APP_URL
