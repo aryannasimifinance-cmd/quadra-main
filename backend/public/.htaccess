@@ -13,10 +13,8 @@
     RewriteCond %{HTTP:x-xsrf-token} .
     RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
 
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
+    # اسلش آخر را خود لاراول (routes/web.php) با https درست برمی‌گرداند؛
+    # قانون Apache پشت پراکسی به http می‌فرستاد
 
     # Send Requests To Front Controller...
     RewriteCond %{REQUEST_FILENAME} !-d
