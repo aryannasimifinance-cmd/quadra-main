@@ -18,7 +18,7 @@ COPY backend/ ./
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative --no-scripts
 
 # ---- ۳) ایمیج نهایی ----
-FROM php:8.3-apache
+FROM php:8.4-apache
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libicu-dev libzip-dev unzip mariadb-client \
@@ -38,11 +38,13 @@ WORKDIR /var/www/html
 COPY --from=vendor /app/ ./
 COPY --from=frontend /app/backend/public/ ./public/
 COPY docker/entrypoint.sh /usr/local/bin/quadra-entrypoint
+# خط آخر: اگر نسخه‌ی PHP با composer.lock نخواند، همین‌جا build خطا بدهد (نه کانتینر در حلقه‌ی ری‌استارت)
 RUN sed -i 's/\r$//' /usr/local/bin/quadra-entrypoint \
  && chmod +x /usr/local/bin/quadra-entrypoint \
  && rm -f .env \
  && mkdir -p storage/framework/cache storage/framework/sessions storage/framework/views storage/logs bootstrap/cache public/uploads \
- && chown -R www-data:www-data storage bootstrap/cache public/uploads
+ && chown -R www-data:www-data storage bootstrap/cache public/uploads \
+ && php -r 'require "vendor/autoload.php"; echo "PHP ".PHP_VERSION." OK\n";'
 
 EXPOSE 80
 ENTRYPOINT ["quadra-entrypoint"]
